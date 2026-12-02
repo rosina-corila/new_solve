@@ -1,0 +1,6 @@
+id_parametro,nome,unita,id_par,codice_p02,note
+TORB,Torbidità,FNU,PAR-11,TSED,Sensore ottico (backscatter); FNU = Formazine Nephelometric Units
+VEL_ASSE,Velocità media lungo l'asse del canale,m/s,PAR-02,RFVL,Positiva verso mare (marea calante)
+PORTATA,Portata,m3/s,PAR-02,RFVL,Positiva verso mare (marea calante); negativa verso laguna
+LIV,Livello del mare,m,PAR-01,ASLV,Riferimento del livello come fornito dalla fonte
+MOSE,Chiusura del MOSE,evento,PAR-44,,Intervallo dal sollevamento all'abbattimento delle barriere

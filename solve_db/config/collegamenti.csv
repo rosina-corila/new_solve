@@ -1,0 +1,9 @@
+id_risorsa,collegata_a,motivo
+VE2021-DS1.1-A-TORB,VE2021-DS1.1-A-PORT,stesso luogo: portate alle sezioni delle bocche
+VE2021-DS1.1-A-TORB,CVN-MOSE-CHIUSURE,contesto: periodi di laguna chiusa
+VE2021-DS1.1-A-TORB,ISPRA-LIV-LIDO,contesto: marea alla bocca di Lido
+VE2021-DS1.1-A-TORB,https://solve.corila.it/catalogue/#/dataset/796,scheda SOLVe delle stazioni
+VE2021-DS1.1-A-TORB,http://ckan.corila.it/dataset/linea-1-1-torbidimetri-bocca-di-lido,file originali (CKAN)
+VE2021-DS1.1-A-TORB,https://doi.org/10.3390/rs14143371,"pubblicazione: Scarpa G.M. et al. (2022) Towards an Integrated Observational System to Investigate Sediment Transport in the Tidal Inlets of the Lagoon of Venice. Remote Sensing 14, 3371"
+VE2021-DS1.1-A-PORT,http://ckan.corila.it/dataset/portate-alle-bocche-laguna-di-venezia,file originali (CKAN)
+VE2021-DS1.1-A-TORB,https://doi.org/10.1016/j.scitotenv.2020.139612,"pubblicazione: Braga F. et al. (2020) COVID-19 lockdown measures reveal human impact on water transparency in the Venice Lagoon. Science of The Total Environment 736, 139612"

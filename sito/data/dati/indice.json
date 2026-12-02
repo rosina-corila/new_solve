@@ -1,0 +1,12 @@
+[
+ {
+  "id_risorsa": "VE2021-DS1.1-A-TORB",
+  "titolo": "Torbidità in continuo alla bocca di Lido",
+  "tipo": "serie",
+  "sottotema": "colonna-torbidita",
+  "id_par": "PAR-11",
+  "ente": "CNR-IGG",
+  "da": "2020-01-17",
+  "a": "2021-12-30"
+ }
+]

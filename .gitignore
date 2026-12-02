@@ -1,0 +1,6 @@
+# Archivi generati dagli script (si rigenerano dai file originali)
+*.gpkg
+*.gpkg-*
+solve_db/out/
+*.zip
+__pycache__/
