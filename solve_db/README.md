@@ -9,6 +9,7 @@ Oggi il formato è un GeoPackage (`solve_dati.gpkg`): si apre in QGIS e GeoServe
 |---|---|
 | `solve_dati.gpkg` | Il GeoPackage generato dallo script (non si modifica a mano: si rigenera) |
 | `importa.py` | Script che legge i file originali e costruisce il GeoPackage |
+| `esporta_sito.py` | Script che dal GeoPackage scrive i file letti dal sito (`sito/data/dati/`) |
 | `config/risorse.csv` | Una riga per risorsa (dataset): titolo, domanda, tipo, parametro, ente, licenza, testi della pagina |
 | `config/parametri.csv` | Parametri con unità, codice PAR del foglio "Parametri VE2021" e codice P02 |
 | `config/stazioni.csv` | Stazioni con coordinate WGS84, quota, strumento, periodo di attività |
@@ -22,9 +23,13 @@ Oggi il formato è un GeoPackage (`solve_dati.gpkg`): si apre in QGIS e GeoServe
 
 **stazioni** (punti, EPSG:4326) – `id_stazione`, `nome`, `id_risorsa`, `tipo`, `luogo`, `quota_m`, `strumento`, `attiva_dal`, `attiva_al`, `fonte_coordinate`, `note`. La geometria può mancare (coordinate da completare).
 
-**misure** – `id_risorsa`, `id_stazione`, `id_parametro`, `data_ora`, `valore`, `flag`.
-- `data_ora` è nel fuso indicato in `risorse.fuso_orario` (UTC dove noto; "non dichiarato" per la torbidità).
-- `flag`: `valido`, `sospetto`, `anomalo`. I dati mancanti nei file originali non vengono scritti.
+**serie** – `id_serie`, `id_risorsa`, `id_stazione`, `id_parametro`: un numero per ogni combinazione, così le misure non ripetono i testi.
+
+**misure** (struttura compatta) – `id_serie`, `t_min`, `valore`, `flag`.
+- `t_min` = minuti dal 1970-01-01, nel fuso indicato in `risorse.fuso_orario` (UTC dove noto; "non dichiarato" per la torbidità).
+- `flag` è un codice: 0 valido, 1 sospetto, 2 anomalo (tabella `codici_flag`). I dati mancanti nei file originali non vengono scritti.
+- Per leggere le misure in QGIS con nomi e date in chiaro c'è la vista **misure_leggibili** (`id_risorsa`, `id_stazione`, `id_parametro`, `data_ora`, `valore`, `flag`).
+- Con la struttura compatta il GeoPackage passa da 127 a 34 MB a parità di contenuto.
 
 **eventi** – intervalli di tempo: `id_evento`, `id_risorsa`, `id_parametro`, `luogo`, `inizio`, `fine`, `durata_ore`, `qualita_lettura`, `testo_originale`.
 
@@ -58,3 +63,11 @@ Serve Python 3 con `pandas`, `openpyxl`, `geopandas`, `pyogrio`, `python-docx`:
 1. Una riga in `config/risorse.csv` (e, se serve, nuovi parametri in `config/parametri.csv`).
 2. Le stazioni in `config/stazioni.csv`.
 3. Una funzione di lettura in `importa.py` per il formato del file originale, che restituisca le colonne di `misure` (o di `eventi`), e la sua chiamata in `scrivi()`.
+
+## Esportazione per il sito
+
+    python esporta_sito.py G:\venezia2021\solve_db\solve_dati.gpkg sito\data --da 2021-11-25 --a 2021-12-25
+
+Per ogni risorsa di tipo "serie" con `visibilita = pubblica` scrive `sito/data/dati/<id_risorsa>.json` (scheda, stazioni, misure del periodo, statistiche, eventi collegati, dati collegati, copertura) e `<id_risorsa>_estratto.csv`. Le risorse interne non vengono mai esportate: la pagina ne mostra solo titolo, ente, periodo e stato.
+
+La pagina è una sola, `sito/dato.html?id=<id_risorsa>`, e si costruisce da quel file. Per la bozza l'estratto è 25/11–25/12/2021 (entrambe le stazioni al 99,9%, 8 chiusure del MOSE).

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOLVe – dato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Pagina del dato, modello "serie": una sola pagina per tutte le serie, guidata dalla scheda
+   in data/dati/<id_risorsa>.json (generata da solve_db/esporta_sito.py). Stessi colori e
+   caratteri della home: acqua di laguna, barena, accento ocra di briccola. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6f4,#0c1a1c);--panel:light-dark(#ffffff,#122427);--ink:light-dark(#10292c,#e4eeec);--quiet:light-dark(#4f6a6b,#9db6b4);
+--line:light-dark(#d5e1de,#24403f);--water:light-dark(#0f5f66,#5cc3c2);--marsh:light-dark(#4f7d3a,#9ccf7d);--ochre:light-dark(#b0642a,#e5a061);
+--tint:light-dark(#e3eeeb,#17302f);--band:light-dark(#f1dcc6,#4a3522)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--water)}
+header.site{border-bottom:1px solid var(--line);background:var(--panel)}
+header.site .in{max-width:1240px;margin:0 auto;padding:12px max(5vw,16px);display:flex;gap:24px;align-items:baseline;flex-wrap:wrap}
+header.site .brand{font:500 24px "Newsreader",serif;color:var(--ink);text-decoration:none}
+header.site nav{display:flex;gap:18px;font-size:14px}
+header.site nav a{color:var(--quiet);text-decoration:none}header.site nav a:hover{color:var(--water)}
+main{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 64px;display:flex;flex-direction:column;gap:22px}
+.crumbs{font-size:14px;color:var(--quiet)}.crumbs a{color:var(--quiet)}
+.head{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between}
+.head .txt{flex:1 1 560px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--quiet)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;letter-spacing:.02em;background:var(--tint);color:var(--water)}
+.tag.ext{color:var(--ochre)}
+h1{font:500 clamp(30px,4vw,44px)/1.08 "Newsreader",Georgia,serif;margin:8px 0 8px;text-wrap:balance}
+.q{font-size:19px;color:var(--quiet);margin:0;max-width:40em}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px "Public Sans",sans-serif;text-decoration:none;cursor:pointer}
+.btn.main{background:var(--water);border-color:var(--water);color:var(--panel)}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.row{display:flex;flex-wrap:wrap;gap:22px}
+h2{font:500 22px "Newsreader",serif;margin:0 0 8px}
+.small{font-size:13px;color:var(--quiet)}
+#map{height:360px;border-radius:10px;z-index:0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;font-size:14px;margin-top:14px}
+.facts dt{color:var(--quiet);font-size:12.5px}.facts dd{margin:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px "Public Sans",sans-serif;cursor:pointer}
+.chip[aria-pressed=false]{opacity:.45}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.opts{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;align-items:center}
+.opts label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+#chart{width:100%;height:auto;display:block;margin-top:8px;touch-action:none}
+#chart .axis text{fill:var(--quiet);font:12px "Public Sans",sans-serif}#chart .axis path,#chart .axis line{stroke:var(--line)}
+#chart .grid line{stroke:var(--line);stroke-opacity:.6}#chart .grid path{display:none}
+#chart .mose{fill:var(--band);opacity:.7}
+#chart .flagdot{fill:var(--ochre)}
+#chart .hover line{stroke:var(--quiet);stroke-dasharray:2 3}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgb(0 0 0 / .12);display:none;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:14px}
+.stat{background:var(--tint);border-radius:10px;padding:12px 14px}
+.stat .k{font-size:12.5px;color:var(--quiet)}.stat .v{font:500 22px "Newsreader",serif}
+.stat .s{font-size:12px;color:var(--quiet)}
+ul.read{margin:8px 0 0;padding-left:18px;line-height:1.6}
+.linked{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.lk{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.lk .t{font-weight:600}
+.state{font-size:12px;font-weight:600}.state.pub{color:var(--marsh)}.state.int{color:var(--ochre)}
+.links{margin:12px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+#cover{width:100%;height:auto;display:block}
+#cover text{fill:var(--ink);font:13px "Public Sans",sans-serif}#cover .yr{fill:var(--quiet);font-size:12px}
+.note{border-left:3px solid var(--ochre);padding:8px 12px;background:var(--tint);border-radius:0 8px 8px 0;font-size:14px}
+footer{font-size:13px;color:var(--quiet);border-top:1px solid var(--line);padding-top:14px}
+.err{color:var(--ochre)}
+@media (max-width:720px){.facts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="site"><div class="in"><a class="brand" href="index.html">SOLVe</a>
+<nav><a href="index.html">Temi</a><a href="vocabolario.html">Vocabolario</a></nav></div></header>
+<main id="main"><p class="small">Caricamento…</p></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// colori delle stazioni presi dal tema (chiaro o scuro), poi alcuni di riserva
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COLORI = [css("--water"), css("--ochre"), css("--marsh"), "#8a6fc0", "#4f8fd0", "#c09a3a"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (x, d = 1) => x == null ? "–" : x.toLocaleString("it-IT", {maximumFractionDigits: d});
+const dataIt = s => s ? new Date(s + (s.length <= 10 ? "T00:00:00Z" : "Z")).toLocaleDateString("it-IT", {day: "numeric", month: "short", year: "numeric", timeZone: "UTC"}) : "–";
+const oraIt = s => new Date(s + "Z").toLocaleString("it-IT", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC"});
+
+async function avvia() {
+  const id = new URLSearchParams(location.search).get("id") || "VE2021-DS1.1-A-TORB";
+  let d, temi = [];
+  try {
+    d = await (await fetch(`data/dati/${encodeURIComponent(id)}.json`)).json();
+    temi = await (await fetch("data/temi.json")).json().catch(() => []);
+  } catch (e) {
+    document.getElementById("main").innerHTML = `<p class="err">Risorsa “${esc(id)}” non trovata.</p>`;
+    return;
+  }
+  disegna(d, temi);
+}
+
+function disegna(d, temi) {
+  const r = d.risorsa, par = d.parametri[0] || {};
+  document.title = `SOLVe – ${r.titolo}`;
+  let macro = null, sotto = null;
+  for (const m of temi) for (const s of m.s || []) if (s.id === r.sottotema) { macro = m; sotto = s; }
+  const conDati = d.stazioni.filter(s => s.ha_dati);
+  const colore = {}; conDati.forEach((s, i) => colore[s.id] = COLORI[i % COLORI.length]);
+  const link = d.link || [];
+  const linkSolve = link.find(l => /solve\.corila\.it/.test(l.url));
+  const linkCkan = link.find(l => /ckan/.test(l.url));
+  const strumenti = [...new Set(d.stazioni.map(s => s.strumento).filter(Boolean))].join(", ");
+
+  document.getElementById("main").innerHTML = `
+  <div class="crumbs"><a href="index.html">Home</a>${macro ? ` › <a href="index.html#${esc(macro.id)}">${esc(macro.l)}</a>` : ""}${sotto ? ` › ${esc(sotto.l)}` : ""} › ${esc(r.titolo)}</div>
+  <div class="head"><div class="txt">
+    <div class="tags">${r.progetto ? `<span class="tag">${esc(r.progetto.toUpperCase())}</span>` : ""}<span class="tag ext">${esc(r.ente)}</span>
+      <span>${[r.linea && "Linea " + r.linea.replace("L", ""), r.dataset && "dataset " + r.dataset].filter(Boolean).map(esc).join(" · ")}</span></div>
+    <h1>${esc(r.titolo)}</h1><p class="q">${esc(r.domanda)}</p></div>
+    <div class="acts"><a class="btn main" href="data/${esc(d.estratto.csv)}" download>Scarica CSV</a>
+      ${linkSolve ? `<a class="btn" href="${esc(linkSolve.url)}" target="_blank" rel="noopener">Scheda SOLVe ↗</a>` : ""}
+      ${linkCkan ? `<a class="btn" href="${esc(linkCkan.url)}" target="_blank" rel="noopener">File originali ↗</a>` : ""}</div></div>
+
+  <div class="row">
+    <section class="card" style="flex:1 1 460px;padding:12px"><div id="map" role="img" aria-label="Mappa delle stazioni"></div>
+      <p class="small" style="margin:8px 6px 0">● stazione con dati · ○ stazione senza dati nel periodo pubblicato</p></section>
+    <section class="card" style="flex:1 1 380px"><h2>In breve</h2><p style="margin:0">${esc(r.in_breve)}</p>
+      <dl class="facts">
+        <div><dt>Periodo</dt><dd>${dataIt(r.periodo_inizio)} – ${dataIt(r.periodo_fine)}</dd></div>
+        <div><dt>Frequenza</dt><dd>ogni ${esc(r.passo)}</dd></div>
+        <div><dt>Parametro</dt><dd>${esc(par.nome)} (${esc(par.unita)})</dd></div>
+        <div><dt>Codici</dt><dd>${esc(par.id_par)}${par.codice_p02 ? " · P02 " + esc(par.codice_p02) : ""}</dd></div>
+        <div><dt>Ente · referente</dt><dd>${esc(r.ente)}${r.referente ? " · " + esc(r.referente) : ""}</dd></div>
+        <div><dt>Strumento</dt><dd>${esc(strumenti || "–")}</dd></div>
+        <div><dt>Licenza</dt><dd>${esc(r.licenza)}</dd></div>
+        <div><dt>Orari</dt><dd>${esc(r.fuso_orario)}</dd></div>
+      </dl></section>
+  </div>
+
+  <section class="card">
+    <div class="ctrl"><div class="chips" id="chips"></div>
+      <div class="opts"><label><input type="checkbox" id="mose" checked> chiusure del MOSE</label>
+        <label><input type="checkbox" id="logs" checked> scala logaritmica</label></div></div>
+    <h2 style="margin-top:16px">${esc(par.nome)} · ${dataIt(d.estratto.da)} – ${dataIt(addDays(d.estratto.a, -1))}</h2>
+    <p class="small" style="margin:0">Valori ogni ${esc(r.passo)} in ${esc(par.unita)}. Trascina sul grafico per ingrandire, doppio clic per tornare all'intero periodo. In ocra i valori marcati sospetti o anomali: quelli fuori scala sono disegnati sul bordo superiore.</p>
+    <div style="position:relative"><svg id="chart" role="img" aria-label="Andamento nel tempo"></svg><div class="tip" id="tip"></div></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <div class="row">
+    <section class="card" style="flex:1 1 380px"><h2>Come leggere</h2>
+      <ul class="read">${[r.come_leggere, d.eventi.length ? "Le bande colorate sono i periodi in cui le barriere del MOSE erano sollevate." : ""].filter(Boolean).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${r.metodo ? `<h2 style="margin-top:18px">Metodo</h2><p style="margin:0;font-size:14px">${esc(r.metodo)}</p>` : ""}
+      <p class="note" style="margin-top:16px">${esc(r.note || "")} ${esc(d.estratto.nota)}${d.eventi.length ? " Gli orari delle chiusure del MOSE sono in ora locale; quelli delle misure come nei file originali (" + esc(r.fuso_orario) + "): le bande possono essere sfasate di un'ora." : ""}</p></section>
+    <section class="card" style="flex:2 1 560px"><h2>Dati collegati</h2>
+      <p class="small" style="margin:0 0 12px">Stesso luogo, stesso fenomeno o stesso parametro, anche da altri enti.</p>
+      <div class="linked">${d.collegati.map(c => `<div class="lk"><span class="tag ext" style="align-self:flex-start">${esc(c.ente)}</span>
+        <span class="t">${esc(c.titolo)}</span><span class="small">${dataIt(c.da)} – ${dataIt(c.a)} · ${esc(c.motivo)}</span>
+        <span class="state ${c.visibilita === "pubblica" ? "pub" : "int"}">${c.visibilita === "pubblica" ? (c.tipo === "eventi" ? "Nel grafico qui sopra" : "Pubblico") : "Dato interno: " + esc(c.licenza)}</span></div>`).join("")}</div>
+      ${link.length ? `<ul class="links">${link.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.motivo)}</a></li>`).join("")}</ul>` : ""}</section>
+  </div>
+
+  <section class="card"><h2>Copertura temporale</h2>
+    <p class="small" style="margin:0 0 6px">Una barra per fonte. Piena: dato pubblicato; tratteggiata: dato esistente ma interno. In evidenza il periodo mostrato nel grafico.</p>
+    <svg id="cover" role="img" aria-label="Copertura temporale per fonte"></svg></section>
+
+  <footer>${esc(r.condizioni_uso)}. Identificativo della risorsa: ${esc(r.id_risorsa)}.</footer>`;
+
+  mappa(d, colore);
+  grafico(d, colore, par);
+  copertura(d);
+}
+
+function addDays(s, n) { const t = new Date(s + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
+function mappa(d, colore) {
+  const pts = d.stazioni.filter(s => s.lat != null);
+  const m = L.map("map", {scrollWheelZoom: false});
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    {attribution: "© OpenStreetMap, © CARTO", maxZoom: 18}).addTo(m);
+  const b = [];
+  for (const s of pts) {
+    const pieno = s.ha_dati;
+    L.circleMarker([s.lat, s.lon], {radius: pieno ? 8 : 7, color: pieno ? "#fff" : "#b0642a", weight: 2,
+      fillColor: pieno ? colore[s.id] : "#fff", fillOpacity: 1})
+      .bindTooltip(`<b>${esc(s.nome)}</b><br>${esc(s.luogo)}${s.quota_m != null ? ` · ${s.quota_m} m` : ""}<br>${pieno ? "dati nel periodo" : esc(s.note || "nessun dato")}`)
+      .addTo(m);
+    b.push([s.lat, s.lon]);
+  }
+  if (b.length) m.fitBounds(b, {padding: [40, 40], maxZoom: 13});
+}
+
+function grafico(d, colore, par) {
+  const svg = d3.select("#chart"), tip = document.getElementById("tip");
+  const W = Math.max(320, Math.round(document.getElementById("chart").getBoundingClientRect().width)),
+        stretto = W < 640, H = stretto ? 280 : 360, M = {t: 12, r: stretto ? 8 : 18, b: 30, l: stretto ? 40 : 52};
+  svg.attr("viewBox", `0 0 ${W} ${H}`);
+  const serie = Object.entries(d.serie).map(([id, s]) => ({
+    id, nome: d.stazioni.find(x => x.id === id).nome,
+    p: s.t.map((t, i) => ({x: new Date((s.t0 + t) * 60000), y: s.v[i], f: s.f[i]}))}));
+  const visibile = Object.fromEntries(serie.map(s => [s.id, true]));
+  const eventi = d.eventi.map(e => ({...e, a: new Date(e.inizio + "Z"), b: new Date(e.fine + "Z")}));
+  const tutti = serie.flatMap(s => s.p);
+  const x0 = d3.extent(tutti, p => p.x);
+  const x = d3.scaleUtc().domain(x0).range([M.l, W - M.r]);
+  let log = true;
+  const validi = tutti.filter(p => p.f === 0);
+  const ymax = d3.max(validi, p => p.y) || 1;
+  const yLin = d3.scaleLinear().domain([0, ymax]).nice().range([H - M.b, M.t]).clamp(true);
+  const yLog = d3.scaleLog().domain([Math.max(0.1, d3.min(validi, p => p.y > 0 ? p.y : Infinity)), ymax]).nice().range([H - M.b, M.t]).clamp(true);
+  const y = () => log ? yLog : yLin;
+
+  const gBand = svg.append("g"), gGrid = svg.append("g").attr("class", "grid"), gX = svg.append("g").attr("class", "axis"), gY = svg.append("g").attr("class", "axis");
+  const gLines = svg.append("g"), gDots = svg.append("g"), gHover = svg.append("g").attr("class", "hover").style("display", "none");
+  const brushG = svg.append("g");
+  svg.append("text").attr("x", M.l).attr("y", M.t - 2).attr("fill", "currentColor").attr("font-size", 12).attr("opacity", .7).text(par.unita || "");
+  const fmt = d3.utcFormat("%-d %b");
+  d3.timeFormatDefaultLocale({dateTime: "%A %e %B %Y, %X", date: "%d/%m/%Y", time: "%H:%M:%S", periods: ["AM", "PM"],
+    days: ["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"], shortDays: ["dom","lun","mar","mer","gio","ven","sab"],
+    months: ["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"],
+    shortMonths: ["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"]});
+  const fmtIt = d3.utcFormat("%-d %b");
+
+  function render() {
+    const yy = y();
+    gBand.selectAll("rect").data(document.getElementById("mose").checked ? eventi : [])
+      .join("rect").attr("class", "mose").attr("x", e => Math.max(M.l, x(e.a))).attr("y", M.t)
+      .attr("width", e => Math.max(1, Math.min(W - M.r, x(e.b)) - Math.max(M.l, x(e.a)))).attr("height", H - M.t - M.b)
+      .attr("display", e => x(e.b) < M.l || x(e.a) > W - M.r ? "none" : null);
+    gX.attr("transform", `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(stretto ? 4 : 8).tickFormat(fmtIt));
+    gY.attr("transform", `translate(${M.l},0)`).call(log ? d3.axisLeft(yy).ticks(6, "~g") : d3.axisLeft(yy).ticks(6));
+    gGrid.attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(yy).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(""));
+    const line = d3.line().defined(p => p.f === 0 && p.x >= x.domain()[0] && p.x <= x.domain()[1]).x(p => x(p.x)).y(p => yy(Math.max(p.y, log ? 0.1 : 0)));
+    gLines.selectAll("path").data(serie.filter(s => visibile[s.id]), s => s.id).join("path")
+      .attr("fill", "none").attr("stroke", s => colore[s.id]).attr("stroke-width", 1.2).attr("d", s => line(s.p));
+    const fl = serie.filter(s => visibile[s.id]).flatMap(s => s.p.filter(p => p.f > 0 && p.x >= x.domain()[0] && p.x <= x.domain()[1]));
+    gDots.selectAll("circle").data(fl).join("circle").attr("class", "flagdot").attr("r", 2.6).attr("cx", p => x(p.x)).attr("cy", p => yy(Math.max(p.y, 0.1)));
+  }
+
+  // ingrandimento con trascinamento, doppio clic per tornare indietro
+  const brush = d3.brushX().extent([[M.l, M.t], [W - M.r, H - M.b]]).on("end", ev => {
+    if (!ev.selection) return;
+    const [a, b] = ev.selection.map(x.invert);
+    if (b - a > 2 * 3600e3) { x.domain([a, b]); render(); }
+    brushG.call(brush.move, null);
+  });
+  brushG.call(brush);
+  svg.on("dblclick", () => { x.domain(x0); render(); });
+
+  // valori al passaggio del mouse
+  const bis = d3.bisector(p => p.x).center;
+  svg.on("pointermove.tip", ev => {
+    const [mx] = d3.pointer(ev), t = x.invert(mx);
+    const righe = serie.filter(s => visibile[s.id]).map(s => { const p = s.p[bis(s.p, t)]; return {s, p}; });
+    if (!righe.length) return;
+    gHover.style("display", null).selectAll("line").data([0]).join("line").attr("x1", mx).attr("x2", mx).attr("y1", M.t).attr("y2", H - M.b);
+    const ev2 = eventi.find(e => t >= e.a && t <= e.b);
+    tip.style.display = "block";
+    tip.innerHTML = `<b>${d3.utcFormat("%-d %b %Y, %H:%M")(righe[0].p.x)}</b>` +
+      righe.map(({s, p}) => `<br><span style="color:${colore[s.id]}">●</span> ${esc(s.nome)}: ${num(p.y, 1)} ${esc(par.unita)}${p.f ? ` <i>(${esc(d.codici_flag[p.f])})</i>` : ""}`).join("") +
+      (ev2 ? `<br><span style="color:var(--ochre)">MOSE chiuso</span>` : "");
+    const box = document.getElementById("chart").getBoundingClientRect(), k = box.width / W;
+    tip.style.left = Math.max(0, Math.min(box.width - 230, mx * k + 14)) + "px"; tip.style.top = "10px";
+  }).on("pointerleave.tip", () => { tip.style.display = "none"; gHover.style("display", "none"); });
+
+  // pulsanti delle stazioni
+  d3.select("#chips").selectAll("button").data(serie).join("button").attr("class", "chip").attr("aria-pressed", "true")
+    .html(s => `<i style="background:${colore[s.id]}"></i>${esc(s.nome)}`)
+    .on("click", function (ev, s) { visibile[s.id] = !visibile[s.id]; this.setAttribute("aria-pressed", visibile[s.id]); render(); });
+  document.getElementById("mose").onchange = render;
+  document.getElementById("logs").onchange = e => { log = e.target.checked; render(); };
+  render();
+
+  // statistiche per stazione (solo valori validi)
+  document.getElementById("stats").innerHTML = d.stazioni.filter(s => s.statistiche).map(s => {
+    const st = s.statistiche;
+    return `<div class="stat"><div class="k"><span style="color:${colore[s.id]}">●</span> <b>${esc(s.nome)}</b></div>
+      <div class="v">${num(st.mediana)} ${esc(par.unita)} <span class="s">mediana</span></div>
+      <div class="s">95% dei valori sotto ${num(st.p95)} · massimo ${num(st.massimo)} il ${esc(oraIt(st.data_massimo))}</div>
+      ${st.mediana_mose_chiuso != null ? `<div class="s" style="margin-top:6px"><b>Con il MOSE chiuso: ${num(st.mediana_mose_chiuso)} ${esc(par.unita)}</b> (aperto ${num(st.mediana_mose_aperto)}) · ${num(st.n_mose_chiuso * 10 / 60, 0)} ore di chiusura nel periodo</div>` : ""}
+      <div class="s" style="margin-top:6px">Dati validi ${num(st.perc_validi)}% · ${st.n_sospetti} sospetti · ${st.n_anomali} anomali su ${st.n.toLocaleString("it-IT")} misure</div></div>`;
+  }).join("");
+}
+
+function copertura(d) {
+  const righe = d.copertura, W = Math.max(320, Math.round(document.getElementById("cover").getBoundingClientRect().width)),
+        stretto = W < 640, rh = stretto ? 44 : 34, top = 8, H = top + righe.length * rh + 26, L0 = stretto ? 0 : 330, by = stretto ? 22 : 6;
+  const svg = d3.select("#cover").attr("viewBox", `0 0 ${W} ${H}`);
+  const t = s => new Date(s + "T00:00:00Z");
+  const dom = [d3.min(righe, r => t(r.da)), d3.max(righe, r => t(r.a))];
+  dom[0] = new Date(Date.UTC(dom[0].getUTCFullYear(), 0, 1)); dom[1] = new Date(Date.UTC(dom[1].getUTCFullYear() + 1, 0, 1));
+  const x = d3.scaleUtc().domain(dom).range([L0 + (stretto ? 16 : 0), W - 16]);
+  svg.append("rect").attr("x", x(t(d.estratto.da))).attr("width", Math.max(3, x(t(d.estratto.a)) - x(t(d.estratto.da))))
+    .attr("y", top - 4).attr("height", righe.length * rh + 4).attr("fill", "var(--band)").attr("opacity", .8);
+  righe.forEach((r, i) => {
+    const yy = top + i * rh;
+    const max = stretto ? Math.floor(W / 7.2) : 44;
+    svg.append("text").attr("x", 0).attr("y", yy + 17).attr("font-weight", r.questa ? 600 : 400).text(r.titolo.length > max ? r.titolo.slice(0, max - 1) + "…" : r.titolo);
+    svg.append("rect").attr("x", x(t(r.da))).attr("y", yy + by).attr("height", 14).attr("rx", 3)
+      .attr("width", Math.max(3, x(t(r.a)) - x(t(r.da))))
+      .attr("fill", r.visibilita === "pubblica" ? (r.questa ? "var(--water)" : "var(--marsh)") : "none")
+      .attr("stroke", r.visibilita === "pubblica" ? "none" : "var(--ochre)").attr("stroke-width", 2)
+      .attr("stroke-dasharray", r.visibilita === "pubblica" ? null : "5 4");
+  });
+  svg.append("g").attr("transform", `translate(0,${top + righe.length * rh + 2})`).attr("class", "yr")
+    .call(d3.axisBottom(x).ticks(d3.utcYear.every(stretto ? 2 : 1)).tickFormat(d3.utcFormat("%Y")).tickSize(0)).call(g => g.select(".domain").remove())
+    .selectAll("text").attr("class", "yr");
+}
+
+avvia();
+</script>
+</body>
+</html>

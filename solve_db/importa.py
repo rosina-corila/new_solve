@@ -29,6 +29,7 @@ from shapely.geometry import Point
 
 CONFIG = Path(__file__).parent / "config"
 SOGLIA_SOSPETTO = 500.0  # FNU
+FLAG = {"valido": 0, "sospetto": 1, "anomalo": 2}
 
 
 # ---------------------------------------------------------------- lettori
@@ -192,8 +193,21 @@ def scrivi(gpkg: Path, radice: Path):
         pyogrio.write_dataframe(t, gpkg, layer=nome, driver="GPKG", append=False)
 
     misure = pd.concat([leggi_torbidita(radice), leggi_portate(radice), leggi_livelli_ispra(radice)])
-    misure["data_ora"] = misure["data_ora"].dt.strftime("%Y-%m-%dT%H:%M:%S")
-    misure = misure[["id_risorsa", "id_stazione", "id_parametro", "data_ora", "valore", "flag"]]
+
+    # Struttura compatta: ogni combinazione risorsa + stazione + parametro è una "serie"
+    # con un numero; il tempo è un intero (minuti dal 1970-01-01, nel fuso della risorsa);
+    # il flag è un codice numerico (tabella codici_flag).
+    serie = (misure[["id_risorsa", "id_stazione", "id_parametro"]].drop_duplicates()
+             .sort_values(["id_risorsa", "id_stazione", "id_parametro"]).reset_index(drop=True))
+    serie.insert(0, "id_serie", serie.index + 1)
+    pyogrio.write_dataframe(serie, gpkg, layer="serie", driver="GPKG")
+    pyogrio.write_dataframe(pd.DataFrame({"flag": list(FLAG.values()), "significato": list(FLAG.keys())}),
+                            gpkg, layer="codici_flag", driver="GPKG")
+
+    misure = misure.merge(serie, on=["id_risorsa", "id_stazione", "id_parametro"])
+    misure["t_min"] = (misure["data_ora"].astype("datetime64[s]").astype("int64") // 60).astype("int64")
+    misure["flag"] = misure["flag"].map(FLAG).astype("int64")
+    misure = misure[["id_serie", "t_min", "valore", "flag"]].sort_values(["id_serie", "t_min"])
     pyogrio.write_dataframe(misure, gpkg, layer="misure", driver="GPKG")
 
     eventi = leggi_chiusure_mose(radice)
@@ -202,17 +216,27 @@ def scrivi(gpkg: Path, radice: Path):
     pyogrio.write_dataframe(eventi, gpkg, layer="eventi", driver="GPKG")
 
     con = sqlite3.connect(gpkg)
-    con.execute("CREATE INDEX idx_misure ON misure (id_stazione, id_parametro, data_ora)")
-    con.execute("CREATE INDEX idx_misure_risorsa ON misure (id_risorsa)")
+    con.execute("CREATE UNIQUE INDEX idx_misure ON misure (id_serie, t_min)")
+    # vista con nomi e date in chiaro, registrata nel GeoPackage perché QGIS la elenchi
+    con.execute("""CREATE VIEW misure_leggibili AS
+        SELECT m.fid, s.id_risorsa, s.id_stazione, s.id_parametro,
+               strftime('%Y-%m-%dT%H:%M:%S', m.t_min * 60, 'unixepoch') AS data_ora,
+               m.valore, f.significato AS flag
+        FROM misure m JOIN serie s USING (id_serie) JOIN codici_flag f USING (flag)""")
+    con.execute("""INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
+                   VALUES ('misure_leggibili', 'attributes', 'misure_leggibili',
+                           'Misure con nomi e date in chiaro (vista)')""")
     con.commit()
+    con.execute("VACUUM")
     con.close()
-    return misure, eventi
+    return misure, serie, eventi
 
 
 if __name__ == "__main__":
     radice, uscita = Path(sys.argv[1]), Path(sys.argv[2])
-    misure, eventi = scrivi(uscita, radice)
-    print(misure.groupby(["id_risorsa", "id_stazione", "id_parametro"])
-          .agg(n=("valore", "size"), da=("data_ora", "min"), a=("data_ora", "max")).to_string())
-    print(misure.groupby(["id_stazione", "flag"]).size().unstack(fill_value=0).to_string())
+    misure, serie, eventi = scrivi(uscita, radice)
+    riepilogo = misure.merge(serie, on="id_serie").groupby(["id_risorsa", "id_stazione", "id_parametro"])
+    print(riepilogo.agg(n=("valore", "size")).to_string())
+    print(misure.groupby(["id_serie", "flag"]).size().unstack(fill_value=0).to_string())
     print(eventi["qualita_lettura"].value_counts().to_string())
+    print(f"{uscita}: {uscita.stat().st_size / 1e6:.1f} MB")
