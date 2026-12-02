@@ -5,6 +5,7 @@ Repository per testare una nuova versione di SOLVe
 
 - `vocabolario/` – thesaurus SKOS dei temi (macrotemi e sottotemi) agganciato ai vocabolari standard SeaDataNet/EMODnet e INSPIRE. Vedi `vocabolario/README.md`.
 - `scripts/` – script di generazione e raccolta dati.
+- `solve_db/` – schema comune dei dati e script che costruisce il GeoPackage (misure, stazioni, eventi) dai file originali. Vedi `solve_db/README.md`.
 
 ## Prossimi passi
 

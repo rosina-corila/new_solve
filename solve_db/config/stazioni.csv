@@ -1,0 +1,14 @@
+id_stazione,nome,id_risorsa,tipo,luogo,lat,lon,quota_m,strumento,attiva_dal,attiva_al,fonte_coordinate,note
+TORB-TRP,Torbidimetro Treporti,VE2021-DS1.1-A-TORB,torbidimetro,Bocca di Lido,45.43448,12.41407,-2,Campbell Scientific OBS501,2020-02-17,,SOLVe 796/843,Quota del sensore dal rapporto D1.1.1.5
+TORB-SN,Torbidimetro San Nicolò,VE2021-DS1.1-A-TORB,torbidimetro,Bocca di Lido,45.43254,12.41006,-2,Campbell Scientific OBS501,2020-01-17,,SOLVe 796/843,Nel 2020 anche un sensore a -8 m (non nei file)
+TORB-MA,Torbidimetro Malamocco,VE2021-DS1.1-A-TORB,torbidimetro,Bocca di Malamocco,45.33393,12.32694,,Campbell Scientific OBS501,2022-05-12,,SOLVe 796/843,Installato nel 2022: dati non disponibili
+TORB-CH,Torbidimetro Chioggia,VE2021-DS1.1-A-TORB,torbidimetro,Bocca di Chioggia,45.23391,12.29580,,Campbell Scientific OBS501,2022-05-13,,SOLVe 796/843,Installato nel 2022: dati non disponibili
+ADCP-TRP,Sezione Treporti (ADCP),VE2021-DS1.1-A-PORT,ADCP fisso,Bocca di Lido,45.434647,12.414447,,ADCP fisso al fondo (CVN-Provveditorato),2018-11-01,2021-12-31,DATI/stazioni_ADCP.xlsx,
+ADCP-SN,Sezione San Nicolò (ADCP),VE2021-DS1.1-A-PORT,ADCP fisso,Bocca di Lido,45.4306,12.40993,,ADCP fisso al fondo (CVN-Provveditorato),2018-11-01,2021-12-31,DATI/stazioni_ADCP.xlsx,
+ADCP-MAL,Sezione Malamocco (ADCP),VE2021-DS1.1-A-PORT,ADCP fisso,Bocca di Malamocco,45.33551739,12.32757021,,ADCP fisso al fondo (CVN-Provveditorato),2018-11-01,2021-12-31,DATI/stazioni_ADCP.xlsx,
+ADCP-CH,Sezione Chioggia (ADCP),VE2021-DS1.1-A-PORT,ADCP fisso,Bocca di Chioggia,45.23250556,12.29633333,,ADCP fisso al fondo (CVN-Provveditorato),2019-07-22,2021-12-31,DATI/stazioni_ADCP.xlsx,Disinstallata fino a luglio 2019
+ISPRA-TRP,Mareografo Treporti (ISPRA),ISPRA-LIV-LIDO,mareografo,Bocca di Lido,,,,,,,,Coordinate da prendere dall'anagrafica ISPRA
+ISPRA-SN,Mareografo San Nicolò (ISPRA),ISPRA-LIV-LIDO,mareografo,Bocca di Lido,,,,,,,,Coordinate da prendere dall'anagrafica ISPRA
+MOSE-LIDO,Barriera di Lido (Treporti e San Nicolò),CVN-MOSE-CHIUSURE,barriera MOSE,Bocca di Lido,,,,,,,,
+MOSE-MAL,Barriera di Malamocco,CVN-MOSE-CHIUSURE,barriera MOSE,Bocca di Malamocco,,,,,,,,
+MOSE-CH,Barriera di Chioggia,CVN-MOSE-CHIUSURE,barriera MOSE,Bocca di Chioggia,,,,,,,,
